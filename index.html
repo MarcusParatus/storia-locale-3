@@ -1,0 +1,2168 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronache Locali - Portale Storico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <!-- Leaflet.markercluster (per gestire marker vicini/overlap) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Poppins:wght@300;400;600;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root { 
+            --primary: #1e40af;
+            --secondary: #7c3aed;
+            --accent: #f59e0b;
+            --dark: #0f172a;
+        }
+
+        body { 
+            font-family: 'Poppins', sans-serif;
+            scroll-behavior: smooth;
+            background: linear-gradient(135deg, #f0f9ff 0%, #f3e8ff 100%);
+            color: var(--dark);
+            overflow-x: hidden;
+        }
+
+        /* === ANIMAZIONI FONDAMENTALI === */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(30, 64, 175, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(30, 64, 175, 0.6);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+
+        @keyframes gradient-shift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+        }
+
+        .reading-mode { 
+            font-size: 1.3rem; 
+            background-color: #fcf6e5 !important; 
+            color: #2d3748; 
+        }
+        .reading-mode p { 
+            line-height: 1.8; 
+        }
+
+        .section { 
+            display: none;
+            animation: fadeInUp 0.8s ease-out;
+        }
+        .section.active { 
+            display: block;
+        }
+
+        /* === NAVBAR INCREDIBILE === */
+        nav {
+            background: linear-gradient(135deg, var(--dark) 0%, #1e3a8a 100%);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            border-bottom: 3px solid var(--accent);
+        }
+
+        nav h1 {
+            animation: slideInLeft 0.8s ease-out;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        nav h1:hover {
+            transform: scale(1.05) rotate(-1deg);
+            filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.5));
+        }
+
+        nav button {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease, color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            font-weight: 600;
+            color: #f8fafc;
+            background: transparent;
+            border: 1px solid transparent;
+            will-change: transform;
+        }
+
+        nav button:hover {
+            transform: translateY(-3px);
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+            color: var(--accent);
+        }
+
+        nav .nav-link.active {
+            color: #ffffff;
+            background-color: rgba(245, 158, 11, 0.18);
+            border-color: rgba(245, 158, 11, 0.45);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
+            transform: translateY(-1px);
+        }
+
+        nav .nav-link:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* === HERO SECTION === */
+        .hero-section {
+            background: linear-gradient(135deg, rgba(30, 64, 175, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+            border-radius: 2rem;
+            border: 2px solid rgba(30, 64, 175, 0.2);
+            padding: 2rem;
+            margin-bottom: 3rem;
+            animation: fadeInUp 0.8s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.1) 0%, transparent 70%);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .hero-section h2 {
+            font-size: clamp(1.5rem, 5vw, 3rem);
+            color: var(--dark);
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* === CARD STRAORDINARIE === */
+        .card-magic {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease-out;
+            will-change: transform;
+        }
+
+        .card-magic::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, transparent 70%);
+            opacity: 0;
+            transition: all 0.4s ease;
+        }
+
+        .card-magic:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 30px 60px rgba(30, 64, 175, 0.2);
+            border-color: var(--primary);
+        }
+
+        .card-magic:hover::before {
+            opacity: 1;
+        }
+
+        .card-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: all 0.4s ease;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .card-magic:hover .card-icon {
+            transform: rotate(10deg) scale(1.2);
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
+        }
+
+        /* === PERSONAGGI CARD === */
+        .personaggio-card {
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 2px solid transparent;
+            animation: fadeInUp 0.8s ease-out;
+            position: relative;
+            will-change: transform;
+        }
+
+        .personaggio-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s ease;
+            pointer-events: none;
+        }
+
+        .personaggio-card:hover::before {
+            left: 100%;
+        }
+
+        .personaggio-card:hover {
+            transform: translateY(-20px) rotateX(5deg);
+            box-shadow: 0 50px 80px rgba(30, 64, 175, 0.25);
+            border-color: var(--primary);
+        }
+
+        .img-container {
+            position: relative;
+            overflow: hidden;
+            height: 300px;
+            background: linear-gradient(135deg, #f0f9ff, #e9d5ff);
+        }
+
+        .img-placeholder {
+            z-index: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            z-index: 1;
+            display: block;
+        }
+
+        .personaggio-card:hover .img-container img {
+            transform: scale(1.05);
+        }
+
+        .curiosita-section {
+            background: linear-gradient(135deg, #fef3c7 0%, #fce7f3 100%);
+            border-left: 5px solid var(--accent);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        /* === BUTTON STRAORDINARI === */
+        button {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+        }
+
+        .btn-magic {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 10px 30px rgba(30, 64, 175, 0.3);
+            position: relative;
+            overflow: hidden;
+            font-weight: 700;
+            font-size: 1rem;
+            will-change: transform;
+        }
+
+        .btn-magic::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s ease;
+        }
+
+        .btn-magic:hover::before {
+            left: 100%;
+        }
+
+        .btn-magic:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 20px 50px rgba(30, 64, 175, 0.5);
+        }
+
+        .btn-magic:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* === MODAL BELLISSIMO === */
+        #modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            z-index: 999;
+            align-items: stretch;
+            justify-content: stretch;
+            padding: 0;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        #modal.active {
+            display: flex;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        #modal .modal-content {
+            background: white;
+            border-radius: 0;
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            max-height: none;
+            overflow: hidden;
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.3);
+            animation: scaleIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid rgba(30, 64, 175, 0.12);
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        #modalTitle {
+            color: var(--primary);
+        }
+
+        #modalBody {
+            color: #4b5563;
+            line-height: 1.8;
+            margin: 0;
+        }
+
+        .bio-modal-layout {
+            display: block;
+        }
+
+        .bio-text-wrap {
+            background: #ffffff;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 1rem;
+            padding: 1.25rem 1.4rem;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        }
+
+        #bioText {
+            margin: 0;
+        }
+
+        /* === MAPPA === */
+        #mapWrap {
+            position: relative;
+        }
+
+        #mapOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            border-radius: 2rem;
+            z-index: 200;
+        }
+
+        #mapWrap.panel-open #mapOverlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 2rem;
+            z-index: 1;
+            box-shadow: 0 20px 60px rgba(30, 64, 175, 0.2);
+            overflow: hidden;
+            border: 3px solid white;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* === TIMELINE EPICA === */
+        .timeline-line {
+            position: relative;
+        }
+
+        .timeline-line::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--secondary) 100%);
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .timeline-item {
+            margin-left: 60px;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease-out;
+            position: relative;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -60px;
+            top: 5px;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent) 0%, #f97316 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+            border: 3px solid white;
+            transition: all 0.4s ease;
+        }
+
+        .timeline-item:hover::before {
+            transform: scale(1.3);
+            box-shadow: 0 0 40px rgba(245, 158, 11, 0.8);
+        }
+
+        .timeline-date {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 5px 15px rgba(30, 64, 175, 0.3);
+        }
+
+        .timeline-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(30, 64, 175, 0.1);
+            transition: all 0.4s ease;
+        }
+
+        .timeline-item:hover .timeline-content {
+            box-shadow: 0 20px 60px rgba(30, 64, 175, 0.2);
+            border-color: var(--primary);
+        }
+
+        /* === SIDE PANEL === */
+        #sidePanel {
+            position: absolute;
+            top: 1.25rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(12px);
+            width: min(92%, 960px);
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s ease, max-height 0.45s ease;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+            border: 2px solid rgba(30, 64, 175, 0.1);
+            z-index: 500;
+            will-change: transform, opacity;
+        }
+
+        #sidePanel.open {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+            max-height: 80vh;
+            overflow: auto;
+        }
+
+        .sp-img {
+            object-fit: contain;
+            max-height: 300px;
+            width: 100%;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* === QUIZ === */
+        .quiz-container {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+            border-radius: 2rem;
+            border: 2px solid var(--accent);
+            padding: 2rem;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .quiz-container i {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        #options button {
+            background: white;
+            border: 2px solid rgba(30, 64, 175, 0.2);
+            transition: all 0.4s ease;
+            padding: 1rem;
+            border-radius: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #options button:hover {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border-color: transparent;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(30, 64, 175, 0.3);
+        }
+
+        #options button.option-selected {
+            background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 12px 30px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-soft {
+            background: white;
+            color: var(--dark);
+            border: 2px solid rgba(30, 64, 175, 0.2);
+            padding: 0.75rem 1.5rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .btn-soft:hover {
+            transform: translateY(-2px);
+            border-color: rgba(30, 64, 175, 0.6);
+            box-shadow: 0 10px 25px rgba(30, 64, 175, 0.15);
+            color: #1e40af;
+        }
+
+        #quizNext:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #quizPrev:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* === LOADING SKELETON === */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 0%, #e0e0e0 50%, #f0f0f0 100%);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+
+        /* Effetto Mappa Antica */
+        .leaflet-layer {
+            filter: sepia(100%) contrast(110%) brightness(90%) hue-rotate(-15deg);
+        }
+        /* Manteniamo i marker colorati originali resettando il filtro su di essi */
+        .leaflet-marker-icon, .leaflet-popup, .custom-pin {
+            filter: none !important;
+        }
+
+        /* Timeline Alternata Desktop */
+        @media (min-width: 768px) {
+            .timeline-line::before { left: 50%; margin-left: -1.5px; }
+            .timeline-item { width: 50%; padding: 0 40px; box-sizing: border-box; }
+            
+            /* Elementi a sinistra */
+            .timeline-item:nth-child(odd) { left: 0; text-align: right; }
+            .timeline-item:nth-child(odd)::before { right: -20px; left: auto; }
+            .timeline-item:nth-child(odd) .timeline-date { float: right; }
+            
+            /* Elementi a destra */
+            .timeline-item:nth-child(even) { left: 50%; text-align: left; }
+            .timeline-item:nth-child(even)::before { left: -20px; }
+        }
+
+        /* Animazione allo scroll (Classe da aggiungere via JS) */
+        .timeline-item {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease-out;
+        }
+        .timeline-item.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hero-section {
+            position: relative;
+            /* Togli il background gradient statico e metti un'immagine */
+            background: transparent; 
+            overflow: hidden;
+            color: white; /* Testo bianco per contrasto */
+            border: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Immagine di sfondo animata */
+        .hero-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('immagini/castello.jpg') center/cover no-repeat; /* Metti una foto bella qui */
+            z-index: -2;
+            animation: kenBurns 20s infinite alternate;
+        }
+
+        /* Overlay scuro per leggere il testo */
+        .hero-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.8));
+            z-index: -1;
+        }
+
+        @keyframes kenBurns {
+            from { transform: scale(1); }
+            to { transform: scale(1.15); }
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 1024px) {
+            .bio-modal-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #map {
+                height: 300px;
+            }
+
+            #sidePanel {
+                top: 0.75rem;
+                width: 94%;
+                max-width: 94%;
+                max-height: 75vh;
+                border-radius: 1.5rem;
+            }
+
+            h2 {
+                font-size: 1.75rem;
+            }
+
+            .timeline-line::before {
+                left: 10px;
+            }
+
+            .timeline-item {
+                margin-left: 40px;
+            }
+
+            .timeline-item::before {
+                left: -35px;
+                width: 30px;
+                height: 30px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                font-size: 14px;
+            }
+
+            nav .container {
+                flex-wrap: wrap;
+            }
+
+            #map {
+                height: 250px;
+            }
+
+            .card-magic,
+            .personaggio-card {
+                margin-bottom: 1rem;
+            }
+
+            h2 {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* === STAMPA === */
+        @media print {
+            .no-print, nav, footer, button, #searchInput, #modal, aside, .leaflet-control-container { 
+                display: none !important; 
+            }
+
+            .section { display: none !important; }
+            #didattica, #didattica.active { display: block !important; }
+
+            .print-content { display: none !important; }
+            .print-content.forcing-print { display: block !important; }
+
+            body { 
+                background: white !important; 
+                font-family: Arial, Helvetica, sans-serif !important; 
+                font-weight: 400 !important;
+                color: black !important;
+            }
+
+            h1, h2, h3, h4, strong { 
+                font-weight: 700 !important;
+                color: black !important;
+            }
+
+            @page { size: A4; margin: 2cm; }
+            .break-inside-avoid { page-break-inside: avoid; border: 1px solid #eee; padding: 10px; margin-bottom: 10px; }
+            .print-only { display: block !important; border-bottom: 2px solid black; padding-bottom: 10px; }
+        }
+
+        .print-only { display: none; }
+    </style>
+
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 text-slate-800">
+
+    <!-- NAVBAR SPETTACOLARE -->
+    <nav class="sticky top-0 z-50 border-b-4 border-amber-500 shadow-2xl">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center flex-wrap">
+            <h1 class="text-2xl md:text-3xl font-black cursor-pointer hover:scale-110 transition-transform" onclick="showSection('home')">
+                <i class="fas fa-scroll mr-2"></i>STORIA LOCALE
+            </h1>
+            
+            <!-- Menu Desktop -->
+            <div class="hidden md:flex space-x-2 font-bold text-sm uppercase">
+                <button onclick="showSection('personaggi')" class="nav-link px-4 py-2 rounded-lg transition-all hover:scale-110 hover:shadow-lg" data-section="personaggi">Personaggi</button>
+                <button onclick="showSection('luoghi')" class="nav-link px-4 py-2 rounded-lg transition-all hover:scale-110 hover:shadow-lg" data-section="luoghi">Luoghi</button>
+                <button onclick="showSection('eventi')" class="nav-link px-4 py-2 rounded-lg transition-all hover:scale-110 hover:shadow-lg" data-section="eventi">Timeline</button>
+                <button onclick="showSection('quiz')" class="nav-link px-4 py-2 rounded-lg transition-all hover:scale-110 hover:shadow-lg" data-section="quiz">Quiz</button>
+                <button onclick="showSection('didattica')" class="nav-link px-4 py-2 rounded-lg transition-all hover:scale-110 hover:shadow-lg" data-section="didattica">Materiale</button>
+            </div>
+
+            <!-- Hamburger Mobile -->
+            <button onclick="toggleMobileMenu()" class="md:hidden text-2xl focus:outline-none transition-transform hover:scale-125">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- Accessibilità -->
+            <button onclick="toggleAccessibility()" class="hidden md:block btn-magic">
+                <i class="fas fa-eye mr-2"></i>ACCESSIBILITÀ
+            </button>
+        </div>
+
+        <!-- Menu Mobile -->
+        <div id="mobileMenu" class="hidden md:hidden bg-gradient-to-r from-slate-900 to-blue-900 p-6 space-y-3 animate-pulse">
+            <button onclick="showSection('personaggi')" class="nav-link block w-full text-lg font-bold text-white hover:text-amber-300 transition py-2" data-section="personaggi">Personaggi</button>
+            <button onclick="showSection('luoghi')" class="nav-link block w-full text-lg font-bold text-white hover:text-amber-300 transition py-2" data-section="luoghi">Luoghi</button>
+            <button onclick="showSection('eventi')" class="nav-link block w-full text-lg font-bold text-white hover:text-amber-300 transition py-2" data-section="eventi">Timeline</button>
+            <button onclick="showSection('quiz')" class="nav-link block w-full text-lg font-bold text-white hover:text-amber-300 transition py-2" data-section="quiz">Quiz</button>
+            <button onclick="showSection('didattica')" class="nav-link block w-full text-lg font-bold text-white hover:text-amber-300 transition py-2" data-section="didattica">Materiale</button>
+            <button onclick="toggleAccessibility()" class="btn-magic w-full mt-4">ACCESSIBILITÀ</button>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-8">
+
+        <!-- MODAL SPETTACOLARE -->
+        <div id="modal" onclick="closeModal()">
+            <div class="modal-content" onclick="event.stopPropagation()">
+                <div class="modal-header flex justify-between items-start">
+                    <h2 id="modalTitle" class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600"></h2>
+                    <button onclick="closeModal()" class="text-5xl font-bold text-slate-400 hover:text-red-500 transition-all hover:rotate-90">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="modalBody" class="text-slate-700 leading-relaxed text-lg whitespace-pre-line"></div>
+                    <button onclick="closeModal()" class="btn-magic mt-8 w-full text-lg">CHIUDI</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOME SECTION -->
+        <section id="home" class="section active">
+            <div class="hero-section text-center">
+                <div class="hero-bg"></div> <!-- Sfondo animato -->
+                <div class="hero-overlay"></div> <!-- Filtro scuro -->
+                <h2 class="text-5xl md:text-6xl font-black mb-4 text-white drop-shadow-lg">??? Torre Santa Susanna</h2>
+                <p class="text-xl text-slate-200 mb-8 max-w-3xl mx-auto font-light">Una storia che vibra, un territorio che respira.</p>
+                
+                <div class="flex flex-col sm:flex-row gap-4 mb-6 max-w-2xl mx-auto">
+                    <input type="text" id="searchInput" placeholder="?? Cerca un personaggio..." 
+                           class="flex-1 px-6 py-4 border-2 border-slate-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-200 outline-none transition-all">
+                    <button onclick="executeSearch()" class="btn-magic whitespace-nowrap">RICERCA</button>
+                </div>
+            </div>
+
+            <!-- CARD HERO STRAORDINARIE -->
+            <div class="grid md:grid-cols-3 gap-8 mb-12">
+                <div onclick="showSection('personaggi')" class="card-magic cursor-pointer group">
+                    <div class="card-icon bg-gradient-to-br from-orange-100 to-red-100 text-orange-600">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3 class="text-2xl font-black mt-4 text-slate-800">Personaggi</h3>
+                    <p class="text-slate-500 mt-2">I volti leggendari che hanno scritto la storia. 22 vite straordinarie.</p>
+                </div>
+
+                <div onclick="showSection('luoghi')" class="card-magic cursor-pointer group">
+                    <div class="card-icon bg-gradient-to-br from-green-100 to-emerald-100 text-green-600">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3 class="text-2xl font-black mt-4 text-slate-800">Luoghi</h3>
+                    <p class="text-slate-500 mt-2">Mappa interattiva dei monumenti che custodiscono i segreti di Torre.</p>
+                </div>
+
+                <div onclick="showSection('eventi')" class="card-magic cursor-pointer group">
+                    <div class="card-icon bg-gradient-to-br from-red-100 to-pink-100 text-red-600">
+                        <i class="fas fa-hourglass-end"></i>
+                    </div>
+                    <h3 class="text-2xl font-black mt-4 text-slate-800">Timeline</h3>
+                    <p class="text-slate-500 mt-2">Ripercorri i secoli: dall'Età Antica fino ai giorni nostri.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PERSONAGGI SECTION -->
+        <section id="personaggi" class="section">
+            <button onclick="showSection('home')" class="mb-8 btn-magic group hover:gap-4">
+                <i class="fas fa-arrow-left transition-transform group-hover:translate-x-1"></i>
+                <span class="ml-2">TORNA ALLA HOME</span>
+            </button>
+            
+            <h2 class="text-4xl font-black mb-10 text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-red-500 to-pink-500">
+                <i class="fas fa-users mr-3"></i>PERSONAGGI STORICI
+            </h2>
+            
+            <div id="listaPersonaggi" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        </section>
+
+        <!-- LUOGHI SECTION -->
+        <section id="luoghi" class="section">
+            <button onclick="showSection('home')" class="mb-8 btn-magic group hover:gap-4">
+                <i class="fas fa-arrow-left transition-transform group-hover:translate-x-1"></i>
+                <span class="ml-2">TORNA ALLA HOME</span>
+            </button>
+
+            <h2 class="text-4xl font-black mb-10 text-transparent bg-clip-text bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500">
+                <i class="fas fa-map-marker-alt mr-3"></i>ESPLORA IL TERRITORIO
+            </h2>
+            
+            <div id="mapWrap" class="mb-8">
+                <div id="map"></div>
+                <div id="mapOverlay" aria-hidden="true"></div>
+
+                <aside id="sidePanel" class="w-full">
+                    <div class="panel-body p-6">
+                        <button id="sideClose" class="float-right text-slate-400 hover:text-red-500 text-2xl transition-all hover:rotate-90">&times;</button>
+                        <div class="pt-6">
+                            <h3 class="sp-title text-2xl font-black text-slate-800 mb-3"></h3>
+                            <p class="sp-desc text-sm text-slate-600 mb-4"></p>
+                            <img class="sp-img rounded-xl mb-4 shadow-xl" src="" alt="Foto luogo">
+                            <div class="sp-more text-sm text-slate-500"></div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <div id="listaLuoghi" class="grid md:grid-cols-2 gap-8"></div>
+        </section>
+
+        <!-- EVENTI SECTION (TIMELINE) -->
+        <section id="eventi" class="section">
+            <button onclick="showSection('home')" class="mb-8 btn-magic group hover:gap-4">
+                <i class="fas fa-arrow-left transition-transform group-hover:translate-x-1"></i>
+                <span class="ml-2">TORNA ALLA HOME</span>
+            </button>
+
+            <h2 class="text-4xl font-black mb-12 text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-pink-500 to-purple-500">
+                <i class="fas fa-history mr-3"></i>LINEA DEL TEMPO
+            </h2>
+
+            <div class="timeline-line pl-10 space-y-6 md:space-y-8" id="listaEventi"></div>
+        </section>
+
+        <!-- QUIZ SECTION -->
+        <section id="quiz" class="section">
+            <button onclick="showSection('home')" class="mb-8 btn-magic group hover:gap-4">
+                <i class="fas fa-arrow-left transition-transform group-hover:translate-x-1"></i>
+                <span class="ml-2">TORNA ALLA HOME</span>
+            </button>
+
+            <div class="quiz-container text-center">
+                <i class="fas fa-brain text-7xl text-amber-500 mb-6 block"></i>
+                <h2 class="text-4xl font-black mb-2">Sei un esperto?</h2>
+                <p class="text-slate-600 mb-8">Mettiti alla prova con il nostro quiz sulla storia locale!</p>
+                
+                <div id="quizContainer" class="text-left max-w-2xl mx-auto">
+                    <div class="flex items-center justify-between mb-4 text-sm font-bold text-slate-500">
+                        <span id="quizProgress">1/1</span>
+                        <span id="quizSelected"></span>
+                    </div>
+                    <p id="question" class="text-2xl font-bold mb-8 text-slate-800"></p>
+                    <div id="options" class="grid gap-4 mb-8"></div>
+                    <div class="flex items-center justify-between gap-4">
+                        <button id="quizPrev" class="btn-soft">
+                            <i class="fas fa-arrow-left mr-2"></i>Indietro
+                        </button>
+                        <button id="quizNext" class="btn-magic">
+                            Avanti <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="quizSummary" class="hidden text-left max-w-3xl mx-auto mt-8">
+                    <h3 class="text-3xl font-black mb-4 text-slate-800">Riepilogo finale</h3>
+                    <p id="quizScore" class="text-slate-600 mb-6"></p>
+                    <div id="quizSummaryList" class="grid gap-4"></div>
+                    <div class="flex items-center justify-end mt-6">
+                        <button id="quizRestart" class="btn-magic">
+                            Ricomincia quiz <i class="fas fa-rotate-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIDATTICA SECTION -->
+        <section id="didattica" class="section">
+            <button onclick="showSection('home')" class="mb-8 btn-magic group hover:gap-4">
+                <i class="fas fa-arrow-left transition-transform group-hover:translate-x-1"></i>
+                <span class="ml-2">TORNA ALLA HOME</span>
+            </button>
+
+            <div class="text-center mb-12 no-print">
+                <h2 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 mb-4">
+                    <i class="fas fa-book-open text-5xl text-blue-600 mb-4 block"></i>MATERIALE DIDATTICO
+                </h2>
+                <p class="text-slate-600 text-lg">Seleziona cosa vuoi stampare o salvare in PDF.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8 no-print mb-12">
+                <div class="card-magic border-t-4 border-orange-500">
+                    <div class="card-icon bg-gradient-to-br from-orange-100 to-yellow-100 text-orange-600">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3 class="text-xl font-black mt-4">Schede Personaggi</h3>
+                    <p class="text-slate-500 text-sm mt-2">Tutte le biografie e le foto dei personaggi storici.</p>
+                    <button onclick="stampaSpecifica('area-schede')" class="btn-magic w-full mt-6">
+                        <i class="fas fa-print mr-2"></i>STAMPA SCHEDE
+                    </button>
+                </div>
+
+                <div class="card-magic border-t-4 border-red-500">
+                    <div class="card-icon bg-gradient-to-br from-red-100 to-pink-100 text-red-600">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <h3 class="text-xl font-black mt-4">Quiz di Verifica</h3>
+                    <p class="text-slate-500 text-sm mt-2">Domande completi per una verifica cartacea in classe.</p>
+                    <button onclick="stampaSpecifica('area-quiz')" class="btn-magic w-full mt-6">
+                        <i class="fas fa-print mr-2"></i>STAMPA QUIZ
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONTENUTI STAMPA (nascosti nel sito) -->
+            <div id="contenuti-stampa" class="mt-10">
+                <div id="area-schede" class="print-content">
+                    <h1 class="print-only text-center text-3xl font-black mb-8">PERSONAGGI STORICI DI TORRE SANTA SUSANNA</h1>
+                    <div id="materialePersonaggi" class="grid gap-8"></div>
+                </div>
+
+                <div id="area-quiz" class="print-content">
+                    <h1 class="print-only text-center text-3xl font-black mb-8">TEST DI VERIFICA: STORIA LOCALE</h1>
+                    <div id="materialeQuiz" class="grid gap-6"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // === DATABASE COMPLETO E SPETTACOLARE ===
+        const DATABASE = {
+            personaggi: [
+                { 
+                    id: 1, 
+                    nome: "Argeo Coragonasio (Gregorio Messere)", 
+                    periodo: "1636–1708", 
+                    breve: "Il 'Socratico' del Salento.", 
+                    bio: `Argeo Coragonasio (vero nome Gregorio Messere) è stato uno dei più grandi intellettuali del Seicento pugliese. Nato a Torre Santa Susanna, studiò il greco antico da autodidatta nelle carceri di Oria. Divenne un celebre maestro a Napoli, influenzando menti come Giambattista Vico.`, 
+                    curiosita: "Ha studiato greco antico in una cella di prigione!", 
+                    immagine: "immagini/gregorio.jpg" 
+                },
+                { 
+                    id: 2, 
+                    nome: "Attilio Calabrese", 
+                    periodo: "1535–1597", 
+                    breve: "Sacerdote locale (canonico) e benefattore.", 
+                    bio: `Fondò il Monte di Pietà del paese per aiutare i poveri e un ospedale nell’attuale via Bovio per assistere gli infermi bisognosi. Le sue opere caritative lo rendono una figura di rilievo nella storia sociale di Torre.`, 
+                    curiosita: "Fondò il primo ospedale del paese proprio in via Bovio.", 
+                    immagine: "immagini/attilio_calabrese.jpg" 
+                },
+                { 
+                    id: 3, 
+                    nome: "Filippo Formosi", 
+                    periodo: "XVI–XVII secolo (morto 1651)", 
+                    breve: "Celebre giurista e letterato.", 
+                    bio: `Considerato uno dei giurisperiti pi? dotto della provincia, Formosi scrisse numerosi manoscritti giuridici e nel 1631 pubblic? anche un volume di versi latini intitolato ?Philippi Formosi U.I.D. Carmina.?. La sua produzione letteraria e giuridica contribuisce alla cultura locale e provinciale del Seicento.`, 
+                    curiosita: "Era famoso in tutta la provincia per la sua sapienza nel diritto.", 
+                    immagine: "immagini/filippo_formosi.jpg" 
+                },
+                { 
+                    id: 4, 
+                    nome: "Pietro De Amicis", 
+                    periodo: "1705–1774", 
+                    breve: "Sacerdote (arciprete) e accademico.", 
+                    bio: `Fu arciprete di Torre e rettore del Seminario di Oria, dove insegnò teologia. La sua opera didattica nel Seminario salentino ebbe importanza locale nella formazione del clero del Settecento.`, 
+                    curiosita: "Ebbe il prestigioso incarico di rettore del Seminario di Oria.", 
+                    immagine: "immagini/pietro_de_amicis.jpg" 
+                },
+                { 
+                    id: 5, 
+                    nome: "Pasquale Chiarelli", 
+                    periodo: "1730–1822", 
+                    breve: "Sacerdote e insegnante.", 
+                    bio: `Dotato di vasta cultura, fu professore di lettere e diritto nei ginnasi pubblici di Nardò e Gallipoli e scrisse alcuni sonetti poetici. Contribuì alla diffusione della cultura illuminista e giuridica nella Puglia meridionale del tardo Settecento.`, 
+                    curiosita: "Contribuì a diffondere le idee dell'Illuminismo in Puglia.", 
+                    immagine: "immagini/pasquale_chiarelli.jpg" 
+                },
+                { 
+                    id: 6, 
+                    nome: "Giuseppe Penna", 
+                    periodo: "1715–1771", 
+                    breve: "Sacerdote e studioso di diritto.", 
+                    bio: `Conosciuto come dotto giurista, Penna scrisse componimenti poetici in latino. Pur operando principalmente come ecclesiastico, è ricordato per i suoi contributi culturali alla comunità cittadina.`, 
+                    curiosita: "Scrisse raffinati componimenti poetici in lingua latina.", 
+                    immagine: "immagini/giuseppe_penna.jpg" 
+                },
+                { 
+                    id: 7, 
+                    nome: "Vincenzo Mattei", 
+                    periodo: "1753–1824", 
+                    breve: "Giureconsulto, medico e amministratore.", 
+                    bio: `Laureato in medicina e legge, fu nominato Uditore del Tribunale di Trani dalla regina Maria Carolina e successivamente Governatore dell’Isola d’Ischia nonché giudice della Gran Corte di Napoli. Fu anche poeta dilettante. Il suo ruolo nelle magistrature borboniche e i suoi scritti lo rendono figura centrale nella storia torrese di fine Settecento–inizio Ottocento.`, 
+                    curiosita: "Fu nominato Governatore dell’Isola d’Ischia dalla regina Maria Carolina.", 
+                    immagine: "immagini/vincenzo_mattei.jpg" 
+                },
+                { 
+                    id: 8, 
+                    nome: "Carlo Cursi", 
+                    periodo: "1765–1832", 
+                    breve: "Sacerdote e docente universitario.", 
+                    bio: `Professore di lingua e letteratura greca e latina, fu Rettore del Seminario di Oria. Con il suo insegnamento, contribuì alla formazione umanistica di molti giovani pugliesi nel periodo napoleonico e borbonico.`, 
+                    curiosita: "Insegnò le lingue classiche a generazioni di giovani studenti pugliesi.", 
+                    immagine: "immagini/carlo_cursi.jpg" 
+                },
+                { 
+                    id: 9, 
+                    nome: "Oronzo Mattei", 
+                    periodo: "1768–1832", 
+                    breve: "Giurista e diplomatico.", 
+                    bio: `Imprenditore del diritto a Napoli, venne nominato dall’augusta regina Maria Carolina consigliere d’ambasciata a Vienna e in altre corti europee. Scrisse versi latini e italiani e rappresentò i Borbone all’estero, diffondendo anche la notorietà di Torre S.S. in ambienti diplomatici.`, 
+                    curiosita: "Fu l'ambasciatore dei Borbone nelle più importanti corti d'Europa.", 
+                    immagine: "immagini/oronzo_mattei.jpg" 
+                },
+                { 
+                    id: 10, 
+                    nome: "Giuseppe Maria Conti", 
+                    periodo: "1797–1884", 
+                    breve: "Giurista, storico locale e politico.", 
+                    bio: `Dottore in diritto e lettere, esercitò come giureconsulto a Napoli e fu studioso di storia patria, sostenitore del Risorgimento. Di ritorno a Torre, ricoprì cariche politiche comunali (consigliere e sindaco). I suoi scritti storici e il suo impegno civico ne fanno un personaggio chiave della Torre ottocentesca.`, 
+                    curiosita: "Oltre che giurista a Napoli, fu anche Sindaco di Torre Santa Susanna.", 
+                    immagine: "immagini/giuseppe_maria_conti.jpg" 
+                },
+                { 
+                    id: 11, 
+                    nome: "Pietro Panarese", 
+                    periodo: "1781–1863", 
+                    breve: "Sacerdote, musicologo e docente.", 
+                    bio: `Compositore di musica sacra, scrisse una celebre canzone liturgica per Santa Susanna con musica del maestro Teodoro Perrone. Fu Esaminatore sinodale al Concilio idruntino e insegnò lettere nei seminari di Otranto e Lecce. La sua attività di educatore e compositore contribuì alla tradizione culturale religiosa locale.`, 
+                    curiosita: "Compose l'inno liturgico dedicato alla nostra Santa Susanna.", 
+                    immagine: "immagini/pietro_panarese.jpg" 
+                },
+                { 
+                    id: 12, 
+                    nome: "Leonardo Moccia", 
+                    periodo: "1801–1852", 
+                    breve: "Sacerdote e vescovo cattolico.", 
+                    bio: `Nato a Torre Santa Susanna nel 1801, fu ordinato sacerdote nel 1824 ed eletto vescovo di Gallipoli nel 1848. A Torre, dove era Rettore della chiesa di S. Stefano, ne curò la ristrutturazione e la dotò delle statue dei Misteri. Fu anche autore di una nota lettera pastorale. La sua nomina episcopale e le opere in città lo rendono figura di spicco sia per la Chiesa locale che per Torre.`, 
+                    curiosita: "Diede a Torre le statue dei Misteri che ancora oggi ammiriamo.", 
+                    immagine: "immagini/leonardo_moccia.jpg" 
+                },
+                { 
+                    id: 13, 
+                    nome: "Ignazio Sollazzi Mattei", 
+                    periodo: "XIX secolo (morto 1866)", 
+                    breve: "Giurista e accademico.", 
+                    bio: `Celebre esperto di diritto, insegnò all’Università di Napoli e fu eletto accademico del prestigioso Istituto Pontaniano. La sua carriera accademica e culturale testimonia l’importanza della tradizione giuridica di Torre nel periodo borbonico.`, 
+                    curiosita: "Fu membro del prestigioso Istituto Pontaniano di Napoli.", 
+                    immagine: "immagini/ignazio_sollazzi.jpg" 
+                },
+                { 
+                    id: 14, 
+                    nome: "Pompeo Vita", 
+                    periodo: "1808–1864", 
+                    breve: "Sacerdote scolopio, pedagogista e scrittore.", 
+                    bio: `Padre scolopio dotto in lettere e scienze, fu precettore dei figli di Ferdinando II di Borbone, predicendo il crollo del Regno delle Due Sicilie. Diede alle stampe opere di geografia e zoologia, fondando così una tradizione scientifica. Il suo impegno culturale e predittivo lo rende figura eminente della Torre ottocentesca.`, 
+                    curiosita: "Insegnò ai figli del Re e predisse la fine del Regno delle Due Sicilie.", 
+                    immagine: "immagini/pompeo_vita.jpg" 
+                },
+                { 
+                    id: 15, 
+                    nome: "Vincenzo Muscogiuri", 
+                    periodo: "1808–1871", 
+                    breve: "Sacerdote, insegnante e patriota liberale.", 
+                    bio: `Maestro di retorica e giudice conciliatore, fu convinto liberale contrario al regime borbonico. Scrisse componimenti in prosa e poesia e si distinse per le sue idee progressiste. Fu un rappresentante dell’attività politica intellettuale locale nella prima metà dell’Ottocento.`, 
+                    curiosita: "Fu un coraggioso sostenitore delle idee liberali contro i Borbone.", 
+                    immagine: "immagini/vincenzo_muscogiuri.jpg" 
+                },
+                { 
+                    id: 16, 
+                    nome: "Lucio Muscogiuri", 
+                    periodo: "1819– (XIX secolo)", 
+                    breve: "Sacerdote scolopio e docente.", 
+                    bio: `Allievo del cugino Pompeo Vita, si specializzò in filosofia e diritto, insegnando a Napoli, e fondò il Convitto di Calasanzio. Il suo impegno educativo proseguì la tradizione scolopica di Torre nel periodo post-unitario.`, 
+                    curiosita: "Fondò il Convitto di Calasanzio a Napoli per l'educazione dei giovani.", 
+                    immagine: "immagini/lucio_muscogiuri.jpg" 
+                },
+                { 
+                    id: 17, 
+                    nome: "Abramo Arena", 
+                    periodo: "XIX secolo", 
+                    breve: "Sacerdote alcantarino e accademico.", 
+                    bio: `Professore di teologia sacra e diritto canonico, pubblic? in due volumi l?opera ?Le istituzioni di Diritto Ecclesiastico Pubblico e Privato?. Il suo contributo accademico testimonia la vivacit? degli studi giuridici ecclesiastici tra la seconda met? del 1800.`, 
+                    curiosita: "Scrisse un'importante opera in due volumi sul diritto della Chiesa.", 
+                    immagine: "immagini/abramo_arena.jpg" 
+                },
+                { 
+                    id: 18, 
+                    nome: "Angelo Di Prezzo", 
+                    periodo: "1845–1904", 
+                    breve: "Sacerdote e storico locale.", 
+                    bio: `Conosciuto per il suo manoscritto sulla storia delle origini di Torre S. Susanna. In qualità di scrittore di storia patria, raccolse memorie e tradizioni cittadine, offrendo un fondamentale contributo documentario per la conoscenza delle radici della comunità.`, 
+                    curiosita: "Dobbiamo a lui la scoperta di molte tradizioni antiche di Torre.", 
+                    immagine: "immagini/angelo_di_prezzo.jpg" 
+                },
+                { 
+                    id: 19, 
+                    nome: "Settimio Vitale", 
+                    periodo: "1852– (XIX secolo)", 
+                    breve: "Musicista e maestro di banda.", 
+                    bio: `Musicista premiato per un suo componimento alla Esposizione di Palermo e a Bari. Formò una banda giovanile a Torre, contribuendo alla diffusione della tradizione musicale bandistica locale nella fine dell’Ottocento.`, 
+                    curiosita: "Fu il fondatore della tradizione della banda musicale a Torre.", 
+                    immagine: "immagini/settimio_vitale.jpg" 
+                },
+                { 
+                    id: 20, 
+                    nome: "Massimino Vitale", 
+                    periodo: "1868–1941", 
+                    breve: "Musicista e bandista.", 
+                    bio: `Figlio di Settimio, fu primo clarinetto al Teatro di Savona e direttore di un suo complesso bandistico. Il suo gruppo si esibì in Torre S.Susanna e in numerose località del Sud Italia, proseguendo la tradizione musicale iniziata dal padre nel primo Novecento.`, 
+                    curiosita: "Era un famosissimo clarinettista e suonò in tutti i teatri del Sud.", 
+                    immagine: "immagini/massimino_vitale.jpg" 
+                },
+                { 
+                    id: 21, 
+                    nome: "Cesario Rodi", 
+                    periodo: "1908–1993", 
+                    breve: "Politico e insegnante.", 
+                    bio: `Nato a Torre S. Susanna, fu insegnante di filosofia e, con il Fronte dell’Uomo Qualunque, eletto Deputato all’Assemblea Costituente nel 1946. Partecipò quindi alla nascita della Repubblica italiana, rappresentando Torre sulla scena nazionale nell’immediato dopoguerra.`, 
+                    curiosita: "Fu uno dei 'padri' della nostra Repubblica, aiutando a scrivere la Costituzione.", 
+                    immagine: "immagini/cesario_rodi.jpg" 
+                },
+                { 
+                    id: 22, 
+                    nome: "Michele Saccomanno", 
+                    periodo: "1951– (attuale)", 
+                    breve: "Politico e medico chirurgo ortopedico.", 
+                    bio: `Torrese, è stato senatore della Repubblica Italiana (XVI legislatura) e assessore regionale in Puglia, dedicandosi soprattutto a politiche sanitarie. Dal 1º giugno 2015 è sindaco del comune di Torre S. Susanna. Il suo operato recente nelle istituzioni ha un forte impatto sulla vita politica e sociale locale contemporanea.`, 
+                    curiosita: "Oltre che medico chirurgo, è stato Senatore della Repubblica.", 
+                    immagine: "immagini/michele_saccomanno.jpg" 
+                }
+            ],
+            luoghi: [
+                { 
+                    nome: "Castello Conti Filo", 
+                    coord: [40.467070649236184, 17.739849226279], 
+                    desc: "Antica fortezza del XVI secolo.", 
+                    foto: "immagini/castello.jpg" 
+                },
+                { 
+                    nome: "Chiesa Matrice di San Nicola", 
+                    coord: [40.46462307271001, 17.73978506634343], 
+                    desc: "Risalente al XIV secolo, cuore religioso di Torre.", 
+                    foto: "immagini/chiesa_matrice.jpg" 
+                },
+                { 
+                    nome: "San Pietro a Crepacore", 
+                    coord: [40.50054316105775, 17.763275637509604], 
+                    desc: "Monumento Nazionale bizantino (VI-VIII sec).", 
+                    foto: "immagini/crepacore.jpg" 
+                },
+                { 
+                    nome: "Frantoi Ipogei", 
+                    coord: [40.46534137073207, 17.74006500154707], 
+                    desc: "Cisterne antiche per la produzione di olio.", 
+                    foto: "immagini/frantoi.jpg" 
+                },
+                { 
+                    nome: "Santuario di Galaso", 
+                    coord: [40.46480618519179, 17.74132996634343], 
+                    desc: "Santuario del XV secolo.", 
+                    foto: "immagini/galaso.jpg" 
+                },
+                { 
+                    nome: "Chiesa di Santo Stefano", 
+                    coord: [40.465059072168856, 17.738116724015985], 
+                    desc: "Qui sono custodite le statue dei Misteri.", 
+                    foto: "immagini/santo_stefano.jpg" 
+                },
+                { 
+                    nome: "Colonna di Santa Susanna", 
+                    coord: [40.46429541873358, 17.74062170248933], 
+                    desc: "Monumento in onore della Santa Patrona.", 
+                    foto: "immagini/colonna.jpg" 
+                },
+                { 
+                    nome: "Sito Antico Ospedale", 
+                    coord: [40.46421543727485, 17.739979210524627], 
+                    desc: "Area dell'ospedale fondato da Attilio Calabrese.", 
+                    foto: "immagini/via_bovio.jpg" 
+                },
+                { 
+                    nome: "Piazza Matteotti", 
+                    coord: [40.466983979633596, 17.74056398168858], 
+                    desc: "Una delle principali piazze del paese. Anticamente vi si teneva un mercato", 
+                    foto: "immagini/piazza.jpg" 
+                },
+                { 
+                    nome: "Piazza Umberto I",                      
+                    coord: [40.46459952259767, 17.740102270856767], 
+                    desc: "La piazza principale del paese", 
+                    foto: "immagini/piazza_umberto.jpg" 
+                },
+                { 
+                    nome: "Municipio",                      
+                    coord: [40.463871336851014, 17.74235202586968], 
+                    desc: "Sede degli uffici amministrativi", 
+                    foto: "immagini/municipio.jpg" 
+                },
+                { 
+                    nome: "Teatro comunale",                      
+                    coord: [40.46545280852647, 17.741747279834755], 
+                    desc: "Vi si tengono numerosi spettacoli ed eventi durante l'anno. Molto attiva la vita culturale del paese", 
+                    foto: "immagini/teatro.jpg" 
+                },
+                { 
+                    nome: "Biblioteca comunale - Museo dell'Olio",                      
+                    coord: [40.46417342416034, 17.740435952852174], 
+                    desc: "Al primo piano si trova il museo dell'Olio. Al secondo piano sono attivi i servizi bibliotecari", 
+                    foto: "immagini/teatro.jpg" 
+                }
+
+                
+            ],
+            eventi: [
+                { anno: "Età Antica", titolo: "I Messapi a Torre", desc: "Il territorio è abitato dai Messapi, popolo fiero che commercia tra Oria e il mare. Le tracce archeologiche confermano Torre come snodo strategico." },
+                { anno: "VI-VII sec.", titolo: "Il gioiello di Crepacore", desc: "Viene edificata la Chiesa di San Pietro a Crepacore. È uno dei rarissimi esempi di architettura bizantina a cupola sopravvissuti in Puglia." },
+                { anno: "XIV sec.", titolo: "La Chiesa Matrice", desc: "Viene fondata la Chiesa di San Nicola, cuore spirituale del borgo medievale, che verrà arricchita nei secoli successivi con altari barocchi." },
+                { anno: "1535", titolo: "L'epoca di Attilio Calabrese", desc: "Nasce il grande benefattore torrese che dedicherà la vita alla carità, fondando l'ospedale e il Monte di Pietà per i poveri." },
+                { anno: "1591", titolo: "L'arrivo dei Conti Filo", desc: "La famiglia nobile dei Filo acquisisce il feudo di Torre. Il castello inizia la sua trasformazione da fortezza militare a residenza marchesale." },
+                { anno: "1631", titolo: "La fioritura letteraria", desc: "Filippo Formosi pubblica i suoi versi latini 'Carmina'. Torre si distingue come centro di produzione giuridica e letteraria nella provincia." },
+                { anno: "1636", titolo: "Nasce il 'Socratico' del Salento", desc: "Nascita di Gregorio Messere (Argeo Coragonasio). La sua figura porterà la cultura di Torre nelle più alte accademie di Napoli." },
+                { anno: "1660-1750", titolo: "L'oro giallo di Torre", desc: "Massimo sviluppo dei frantoi ipogei. L'olio prodotto a Torre diventa fondamentale per l'illuminazione delle grandi capitali europee." },
+                { anno: "1705", titolo: "Il Seminario di Oria", desc: "Pietro De Amicis diventa una figura chiave per l'istruzione del clero locale, portando il prestigio di Torre nelle istituzioni accademiche di Oria." },
+                { anno: "1753", titolo: "Vincenzo Mattei a Napoli", desc: "Torre esprime grandi magistrati: Vincenzo Mattei inizia la carriera che lo porterà a governare l'Isola d'Ischia per conto dei Borbone." },
+                { anno: "1780-1810", titolo: "L'onda dell'Illuminismo", desc: "Grazie a Pasquale Chiarelli, le nuove idee basate sulla ragione e sul diritto iniziano a circolare tra gli intellettuali torresi." },
+                { anno: "1801", titolo: "Un Vescovo per la città", desc: "Nasce Leonardo Moccia, futuro Vescovo di Gallipoli e grande restauratore della chiesa di San Stefano a Torre." },
+                { anno: "1808", titolo: "Scienza e Profezia", desc: "Nasce Pompeo Vita. Sacerdote scolopio e precettore reale, fonda a Torre una tradizione di studi scientifici e zoologici." },
+                { anno: "1848", titolo: "L'arrivo dei Misteri", desc: "Monsignor Moccia dota la chiesa di S. Stefano delle statue dei 'Misteri', dando inizio a una delle tradizioni pasquali più sentite dai cittadini." },
+                { anno: "1860", titolo: "I moti del Risorgimento", desc: "Patrioti come Vincenzo Muscogiuri lottano per l'Unità d'Italia, portando le idee liberali a Torre contro il regime borbonico." },
+                { anno: "1866", titolo: "L'eccellenza nel Diritto", desc: "Ignazio Sollazzi Mattei, docente a Napoli, viene eletto all'Istituto Pontaniano, segnando l'apice della tradizione giuridica torrese." },
+                { anno: "1870-1890", titolo: "La nascita della Banda", desc: "Settimio Vitale fonda la banda musicale giovanile. La musica diventa un elemento identitario per tutta la comunità di Torre." },
+                { anno: "1904", titolo: "Le origini documentate", desc: "Angelo Di Prezzo completa le sue ricerche storiche, salvando dall'oblio le memorie e le tradizioni antiche di Torre Santa Susanna." },
+                { anno: "1908", titolo: "Nasce Cesario Rodi", desc: "Inizio del secolo XX con la nascita di colui che rappresenterà il paese nel momento più alto della democrazia italiana." },
+                { anno: "1941", titolo: "L'eredità dei Vitale", desc: "Scompare Massimino Vitale dopo una vita dedicata a portare la musica di Torre nei teatri e nelle piazze di tutto il Sud Italia." },
+                { anno: "1943", titolo: "Il passaggio del Fronte", desc: "Durante la Seconda Guerra Mondiale, le truppe alleate attraversano il territorio comunale. Torre vive i momenti drammatici della liberazione." },
+                { anno: "1946", titolo: "Torre alla Costituente", desc: "Cesario Rodi viene eletto all'Assemblea Costituente. Torre partecipa ufficialmente alla scrittura delle regole della nuova Repubblica Italiana." },
+                { anno: "1960-1980", titolo: "Sviluppo moderno", desc: "Il paese cambia volto con l'espansione urbana e la modernizzazione delle tecniche agricole, pur mantenendo le radici nell'olivicoltura." },
+                { anno: "2015", titolo: "Nuova amministrazione", desc: "Il Senatore Michele Saccomanno viene eletto Sindaco di Torre Santa Susanna, segnando la storia politica recente del comune." },
+                { anno: "Oggi", titolo: "Cronache Locali Online", desc: "La storia di Torre Santa Susanna diventa digitale con questo portale, per permettere alle nuove generazioni di non dimenticare le proprie radici." }
+            ],
+            quiz: [
+                // --- CATEGORIA: PERSONAGGI STORICI (Basato sulle tue info) ---
+                { q: "Quale importante istituzione fondò Attilio Calabrese per aiutare i bisognosi?", a: ["Un teatro", "Un ospedale e il Monte di Pietà", "Una scuola di musica"], correct: 1 },
+                { q: "In quale via si trovava l'ospedale fondato da Attilio Calabrese?", a: ["Via Bovio", "Via Roma", "Piazza Matteotti"], correct: 0 },
+                { q: "Cosa pubblicò Filippo Formosi nel 1631?", a: ["Un trattato di medicina", "Una mappa del Salento", "Un volume di versi latini"], correct: 2 },
+                { q: "Quale incarico prestigioso ricoprì Pietro De Amicis ad Oria?", a: ["Notaio", "Rettore del Seminario", "Giudice"], correct: 1 },
+                { q: "Pasquale Chiarelli contribuì alla diffusione di quale cultura?", a: ["Illuminista", "Romantica", "Umanista"], correct: 0 },
+                { q: "Giuseppe Penna, oltre che sacerdote, era un esperto di...", a: ["Architettura", "Diritto", "Astronomia"], correct: 1 },
+                { q: "Vincenzo Mattei fu nominato Governatore di quale isola?", a: ["Ischia", "Capri", "Procida"], correct: 0 },
+                { q: "Carlo Cursi insegnava...", a: ["Italiano", "Greco e Latino", "Arabo ed Ebraico"], correct: 1 },
+                { q: "Oronzo Mattei fu ambasciatore dei Borbone a...", a: ["Parigi", "Vienna", "Londra"], correct: 1 },
+                { q: "Giuseppe Maria Conti sostenne attivamente quale movimento politico?", a: ["Il Risorgimento", "Il Fascismo", "Il Feudalesimo"], correct: 0 },
+                { q: "Pietro Panarese compose una canzone liturgica per quale santa?", a: ["Santa Lucia", "Sant'Anna", "Santa Susanna"], correct: 2 },
+                { q: "Chi donò alla città le statue dei 'Misteri'?", a: ["Leonardo Moccia", "Settimio Vitale", "Cesario Rodi"], correct: 0 },
+                { q: "Di quale città divenne Vescovo Leonardo Moccia nel 1848?", a: ["Lecce", "Gallipoli", "Taranto"], correct: 1 },
+                { q: "Ignazio Sollazzi Mattei divenne accademico di quale prestigiosa realtà?", a: ["Accademia della Crusca", "Istituto Pontaniano", "Accademia dei Lincei"], correct: 1 },
+                { q: "Chi fu il precettore dei figli di Re Ferdinando II di Borbone?", a: ["Pompeo Vita", "Angelo Di Prezzo", "Vincenzo Muscogiuri"], correct: 0 },
+                { q: "Pompeo Vita pubblicò opere scientifiche riguardanti...", a: ["Geografia e Zoologia", "Fisica e Chimica", "Robotica"], correct: 0 },
+                { q: "Vincenzo Muscogiuri era un convinto sostenitore delle idee...", a: ["Borboniche", "Assolutiste", "Liberali"], correct: 2 },
+                { q: "Cosa fondò Lucio Muscogiuri a Napoli?", a: ["Un ospedale", "Il Convitto di Calasanzio", "Un tribunale"], correct: 1 },
+                { q: "Quanti volumi scrisse Abramo Arena sul Diritto Ecclesiastico?", a: ["Uno", "Cinque", "Due"], correct: 2 },
+                { q: "Chi scrisse il manoscritto fondamentale sulle origini di Torre?", a: ["Angelo Di Prezzo", "Massimino Vitale", "Gregorio Messere"], correct: 0 },
+                { q: "Cosa fondò Settimio Vitale a fine Ottocento?", a: ["Una banca", "Una banda musicale giovanile", "Una biblioteca"], correct: 1 },
+                { q: "Quale strumento suonava Massimino Vitale al Teatro di Savona?", a: ["Tromba", "Pianoforte", "Clarinetto"], correct: 2 },
+                { q: "Cesario Rodi fu eletto nel 1946 a quale assemblea?", a: ["Assemblea Costituente", "Consiglio Comunale", "Parlamento Europeo"], correct: 0 },
+                { q: "In quale branca della medicina è specializzato Michele Saccomanno?", a: ["Pediatria", "Cardiologia", "Chirurgia Ortopedica"], correct: 2 },
+                { q: "Michele Saccomanno è Sindaco di Torre dal...", a: ["2001", "2015", "2020"], correct: 1 },
+                { q: "Dove imparò il greco antico Gregorio Messere?", a: ["All'Università", "In carcere a Oria", "In viaggio ad Atene"], correct: 1 },
+
+                // --- CATEGORIA: MONUMENTI E LUOGHI (Ricerca Torre S.S.) ---
+                { q: "Il Castello Conti Filo in che secolo divenne residenza nobiliare?", a: ["XVI secolo", "XIX secolo", "XII secolo"], correct: 0 },
+                { q: "San Pietro a Crepacore è un esempio unico di architettura...", a: ["Gotica", "Neoclassica", "Bizantina"], correct: 2 },
+                { q: "La Chiesa Matrice di Torre è dedicata a quale santo?", a: ["San Nicola", "San Giovanni", "San Pietro"], correct: 0 },
+                { q: "Dove si trovano i famosi frantoi ipogei di Torre?", a: ["Sui tetti", "Sotto il piano stradale", "In periferia"], correct: 1 },
+                { q: "Il Santuario di Galaso è legato a quale secolo?", a: ["XV secolo", "XIX secolo", "XVI secolo"], correct: 0 },
+                { q: "A cosa serviva l'olio prodotto nei frantoi ipogei?", a: ["Per cucinare", "Per l'illuminazione", "In ambito farmaceutico"], correct: 1 },
+
+                // --- CATEGORIA: STORIA E TRADIZIONI ---
+                { q: "In che anno arrivò a Torre la famiglia Conti Filo?", a: ["1200", "1591", "1861"], correct: 1 },
+                { q: "Quale antico popolo abitava il territorio prima dei Romani?", a: ["I Messapi", "I Fenici", "I Galli"], correct: 0 },
+                { q: "Quando si festeggia la Santa Patrona Susanna?", a: ["9 Agosto", "10 Agosto", "11 Agosto"], correct: 2 },
+                { q: "Qual era il nome messapico della zona vicino a Torre?", a: ["Mesania", "Lupiae", "Brundisium"], correct: 0 },
+                { q: "Cosa rappresenta la sfilata dei 'Misteri' a Pasqua?", a: ["La nascita di Gesù", "La Passione di Cristo", "La vendemmia"], correct: 1 },
+                { q: "Perché l'olio di Torre era detto 'Oro Giallo'?", a: ["Per il colore del contenitore", "Perchè conteneva zolfo", "Per il valore economico"], correct: 2 },
+                { q: "Durante la II Guerra Mondiale, Torre fu luogo di passaggio per...", a: ["Le truppe alleate", "I pirati saraceni", "L'esercito di Napoleone"], correct: 0 },
+                { q: "Il soprannome 'Argeo Coragonasio' apparteneva a...", a: ["Pompeo Vita", "Gregorio Messere", "Cesario Rodi"], correct: 1 }
+            ]
+        };
+
+        // --- 2. LOGICA VISIVA ---
+        // Funzione per aprire/chiudere il menu sul telefono
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function updateNavActive(id) {
+            document.querySelectorAll('nav .nav-link').forEach(btn => {
+                const target = btn.getAttribute('data-section');
+                const isActive = target === id;
+                btn.classList.toggle('active', isActive);
+                if (isActive) {
+                    btn.setAttribute('aria-current', 'page');
+                } else {
+                    btn.removeAttribute('aria-current');
+                }
+            });
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            updateNavActive(id);
+            
+            // Chiude il menu mobile automaticamente dopo il click
+            document.getElementById('mobileMenu').classList.add('hidden');
+
+            window.scrollTo(0,0);
+
+            // CORREZIONE PROBLEMA 3: Se clicco "Personaggi" dal menu, mostro TUTTI (resetto il filtro)
+            if(id === 'personaggi') {
+                renderPersonaggi(""); 
+            }
+            if(id === 'luoghi') {
+                setTimeout(() => { initMap(); }, 300);
+            }
+        }
+
+        function toggleAccessibility() {
+            document.body.classList.toggle('reading-mode');
+        }
+
+        // --- 3. MODAL ---
+        function openBio(id) {
+            const p = DATABASE.personaggi.find(x => x.id === id);
+            document.getElementById('modalTitle').innerText = p.nome;
+            document.getElementById('modalBody').innerText = p.bio;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // --- 4. RICERCA ---
+        function executeSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            if(!query) return;
+
+            // Porta alla sezione personaggi
+            showSection('personaggi');
+            
+            // Esegue il filtro
+            renderPersonaggi(query);
+
+            // CORREZIONE PROBLEMA 2: Se la ricerca è vuota, scrivi un messaggio invece di lasciare bianco
+            const container = document.getElementById('listaPersonaggi');
+            if(container.innerHTML === "") {
+                container.innerHTML = `<div class="col-span-full text-center py-20 text-slate-500">
+                    <i class="fas fa-search text-4xl mb-4 block"></i>
+                    Nessun personaggio trovato con il nome "${query}"
+                </div>`;
+            }
+        }
+
+        // --- 5. RENDERER (LE FUNZIONI CHE CREANO I CONTENUTI) ---
+        function renderPersonaggi(filter = "") {
+            const container = document.getElementById('listaPersonaggi');
+            container.innerHTML = "";
+            let count = 0;
+            DATABASE.personaggi.forEach((p, idx) => {
+                if(p.nome.toLowerCase().includes(filter)) {
+                    count++;
+                    const delay = (idx * 0.05);
+                    container.innerHTML += `
+                    <div class="personaggio-card" style="animation-delay: ${delay}s;">
+                        <div class="img-container relative overflow-hidden">
+                            <div class="img-placeholder absolute inset-0 bg-gradient-to-br from-blue-200 to-purple-200 flex items-center justify-center">
+                                <i class="fas fa-image text-4xl text-white opacity-30"></i>
+                            </div>
+                            <img src="${p.immagine}" alt="${p.nome}" loading="lazy" decoding="async" onerror="this.src='https://via.placeholder.com/400x300?text=${encodeURIComponent(p.nome)}'">
+                        </div>
+                        <div class="p-6">
+                            <span class="inline-block bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-1 rounded-full text-xs font-black mb-2">${p.periodo}</span>
+                            <h3 class="text-2xl font-black my-3 text-slate-800">${p.nome}</h3>
+                            <p class="text-slate-600 mb-4 leading-relaxed">${p.breve}</p>
+                            <div class="curiosita-section">
+                                <i class="fas fa-lightbulb mr-2 text-amber-600"></i><strong>Curiosità:</strong> "${p.curiosita}"
+                            </div>
+                            <button onclick="openBio(${p.id})" class="btn-magic w-full mt-6">LEGGI BIOGRAFIA</button>
+                        </div>
+                    </div>`;
+                }
+            });
+            
+            if(count === 0) {
+                container.innerHTML = `
+                <div class="col-span-full text-center py-20">
+                    <i class="fas fa-search text-6xl text-slate-300 mb-4 block"></i>
+                    <p class="text-xl text-slate-500 font-semibold">Nessun personaggio trovato con "${filter}"</p>
+                </div>`;
+            }
+        }
+
+        function renderLuoghi() {
+            const container = document.getElementById('listaLuoghi');
+            container.innerHTML = "";
+            DATABASE.luoghi.forEach((l, i) => {
+                const delay = (i * 0.05);
+                container.innerHTML += `
+                <div class="card-magic cursor-pointer group" style="animation-delay: ${delay}s;" onclick="gotoPlace(${i})">
+                    <div class="flex gap-4 items-center">
+                        <div class="relative overflow-hidden rounded-xl flex-shrink-0">
+                            <div class="w-24 h-24 bg-gradient-to-br from-green-200 to-emerald-200 flex items-center justify-center">
+                                <i class="fas fa-landmark text-3xl text-green-600"></i>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-black text-xl text-slate-800 group-hover:text-purple-600 transition-colors">${l.nome}</h4>
+                            <p class="text-slate-500 text-sm mt-1">${l.desc || ''}</p>
+                            <button class="text-blue-600 font-bold text-sm mt-2 group-hover:gap-2 transition-all">
+                                <i class="fas fa-arrow-right"></i> Scopri di più
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            });
+        }
+
+        // Inserisci questo dove vuoi mostrare il confronto (es. nella Home o in Luoghi)
+        function renderComparison(containerId, imgOld, imgNew) {
+            const html = `
+            <div class="relative w-full max-w-2xl mx-auto h-[400px] overflow-hidden rounded-2xl shadow-2xl group select-none cursor-ew-resize" id="slider-${containerId}">
+                <img src="${imgNew}" class="absolute inset-0 w-full h-full object-cover" alt="Oggi">
+                <div class="absolute inset-0 w-full h-full overflow-hidden" style="width: 50%;" id="overlay-${containerId}">
+                    <img src="${imgOld}" class="absolute inset-0 max-w-none w-[max(100%,672px)] h-full object-cover" alt="Ieri"> <!-- Nota: width fissa o calcolata per evitare stretch -->
+                </div>
+                <input type="range" min="0" max="100" value="50" class="absolute inset-0 w-full h-full opacity-0 z-20 cursor-ew-resize" 
+                    oninput="document.getElementById('overlay-${containerId}').style.width = this.value + '%';">
+                <div class="absolute inset-y-0 bg-white w-1 shadow-[0_0_15px_rgba(0,0,0,0.5)] pointer-events-none z-10" style="left: 50%;" id="bar-${containerId}">
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-amber-500 text-white rounded-full p-2">
+                        <i class="fas fa-arrows-alt-h"></i>
+                    </div>
+                </div>
+                <script>
+                    document.querySelector('#slider-${containerId} input').addEventListener('input', function(e){
+                        document.getElementById('bar-${containerId}').style.left = e.target.value + '%';
+                    });
+                <\/script>
+                <div class="absolute bottom-4 left-4 bg-black/50 text-white px-3 py-1 rounded">1920</div>
+                <div class="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded">2024</div>
+            </div>
+            `;
+            document.getElementById(containerId).innerHTML = html;
+        }
+
+        function renderEventi() {
+            const container = document.getElementById('listaEventi');
+            container.innerHTML = "";
+            DATABASE.eventi.forEach((e, idx) => {
+                const delay = (idx * 0.05);
+                container.innerHTML += `
+                <div class="timeline-item" style="animation-delay: ${delay}s;">
+                    <span class="timeline-date">${e.anno}</span>
+                    <h4 class="font-black text-2xl text-slate-800 mb-2">${e.titolo}</h4>
+                    <div class="timeline-content">
+                        <p class="text-slate-700 leading-relaxed">${e.desc}</p>
+                    </div>
+                </div>`;
+            });
+        }
+
+        function renderMaterialeDidattico() {
+            // Genera Schede
+            const containerPers = document.getElementById('materialePersonaggi');
+            containerPers.innerHTML = "";
+            DATABASE.personaggi.forEach((p, idx) => {
+                const delay = (idx * 0.02);
+                containerPers.innerHTML += `
+                    <div class="break-inside-avoid" style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #2563eb; animation: fadeInUp 0.8s ease-out ${delay}s both;">
+                        <div style="display: flex; gap: 15px; align-items: flex-start;">
+                            <img src="${p.immagine}" style="width: 120px; height: 120px; object-fit: contain; border: 2px solid #e5e7eb; border-radius: 8px; flex-shrink: 0;" onerror="this.src='https://via.placeholder.com/120?text=${encodeURIComponent(p.nome)}'">
+                            <div>
+                                <h4 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a;">${p.nome}</h4>
+                                <p style="font-size: 0.85rem; color: #666; margin: 5px 0;"><strong>Periodo:</strong> ${p.periodo}</p>
+                                <p style="font-size: 0.9rem; line-height: 1.5; color: #333; margin-top: 8px;">${p.bio}</p>
+                                <p style="font-size: 0.85rem; color: #7c3aed; margin-top: 8px; font-weight: 600;"><i class="fas fa-lightbulb"></i> ${p.curiosita}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Genera Quiz
+            const containerQuiz = document.getElementById('materialeQuiz');
+            containerQuiz.innerHTML = "";
+            DATABASE.quiz.forEach((q, index) => {
+                const delay = (index * 0.02);
+                let opzioni = q.a.map((opt, optIdx) => {
+                    const letteraItaliana = String.fromCharCode(65 + optIdx); // A, B, C
+                    return `<div style="margin: 5px 0;">⬚ ${letteraItaliana}. ${opt}</div>`;
+                }).join('');
+                containerQuiz.innerHTML += `
+                    <div class="break-inside-avoid" style="background: white; padding: 12px; border-radius: 8px; border-left: 4px solid #dc2626; margin-bottom: 15px; animation: fadeInUp 0.8s ease-out ${delay}s both;">
+                        <p style="font-weight: 700; margin-bottom: 10px; font-size: 1rem; color: #0f172a;">${index + 1}. ${q.q}</p>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.9rem;">
+                            ${opzioni}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function stampaSpecifica(idArea) {
+            // 1. Togliamo la classe 'forcing-print' da tutte le aree
+            document.querySelectorAll('.print-content').forEach(el => {
+                el.classList.remove('forcing-print');
+            });
+
+            // 2. La aggiungiamo solo all'area che vogliamo stampare
+            const area = document.getElementById(idArea);
+            area.classList.add('forcing-print');
+
+            // 3. Avviamo la stampa
+            window.print();
+        }
+
+        /* === MAPPA SPETTACOLARE === */
+        function escapeHtml(str = '') {
+            return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        }
+
+        let map;
+        function initMap() {
+            if (map) {
+                map.invalidateSize();
+                return;
+            }
+
+            map = L.map('map', {
+                preferCanvas: true,
+                zoomControl: true,
+                maxZoom: 20,
+                minZoom: 12
+            }).setView([40.4652, 17.7416], 17);
+
+            // Tile layers
+            const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+                detectRetina: true
+            });
+            const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri',
+                maxZoom: 20,
+                detectRetina: true
+            });
+
+            osm.addTo(map);
+            L.control.layers({ "Strade (OSM)": osm, "Satellite (Esri)": esri }).addTo(map);
+            L.control.scale({ imperial: false }).addTo(map);
+
+            // Marker clustering
+            const markersCluster = L.markerClusterGroup({
+                chunkedLoading: true,
+                showCoverageOnHover: false,
+                spiderfyOnMaxZoom: true,
+                maxClusterRadius: 50
+            });
+
+            function isValidCoord(coord) {
+                return Array.isArray(coord) && 
+                    coord.length === 2 &&
+                    coord[0] > 39 && coord[0] < 41 &&
+                    coord[1] > 16 && coord[1] < 19;
+            }
+
+            function createDivIcon(name, scale = 1) {
+                const size = Math.round(36 * scale);
+                const html = `
+                <div class="custom-pin" style="width:${size}px;height:${size}px;">
+                    <svg width="${size}" height="${size}" viewBox="0 0 48 64" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M24 0c-9.941 0-18 8.059-18 18 0 14.4 18 34 18 34s18-19.6 18-34c0-9.941-8.059-18-18-18z" fill="#7c3aed" opacity="0.9"/>
+                    <circle cx="24" cy="18" r="7.5" fill="#fff"/>
+                    </svg>
+                </div>
+                `;
+                return L.divIcon({
+                    className: '',
+                    html,
+                    iconSize: [size, size],
+                    iconAnchor: [Math.round(size/2), size],
+                    popupAnchor: [0, -size - 6]
+                });
+            }
+
+            function makeMarker(luogo) {
+                const latlng = L.latLng(luogo.coord[0], luogo.coord[1]);
+                const icon = createDivIcon(luogo.nome, 1);
+                const m = L.marker(latlng, { icon: icon, riseOnHover: true });
+
+                const popupHtml = `
+                <div style="max-width:280px; font-family: 'Poppins', sans-serif;">
+                    <strong style="font-size:1.1rem; color: #7c3aed;">${escapeHtml(luogo.nome)}</strong>
+                    <div style="font-size:0.9rem;color:#4b5563;margin-top:8px; line-height: 1.6;">${escapeHtml(luogo.desc)}</div>
+                </div>
+                `;
+                m.bindPopup(popupHtml, { minWidth: 200, maxWidth: 300 });
+
+                const showLabel = map.getZoom() >= 15;
+                m.bindTooltip(luogo.nome, { permanent: showLabel, direction: 'right', offset: [10, 0], className: 'small-label' });
+
+                m._luogo = luogo;
+                return m;
+            }
+
+            const bounds = L.latLngBounds([]);
+            DATABASE.luoghi.forEach((l, i) => {
+                const afterCreate = (marker) => {
+                    appMarkers[i] = marker;
+                    marker.on('click', () => {
+                        openSidePanelByIndex(i);
+                    });
+                    markersCluster.addLayer(marker);
+                    bounds.extend(marker.getLatLng());
+                };
+
+                if (isValidCoord(l.coord)) {
+                    const m = makeMarker(l);
+                    afterCreate(m);
+                }
+            });
+
+            map.addLayer(markersCluster);
+
+            if (bounds.isValid()) {
+                map.fitBounds(bounds.pad(0.12), { maxZoom: 18 });
+            } else {
+                map.setView([40.4652, 17.7416], 16);
+            }
+
+            function adjustIconsAndLabels() {
+                const z = map.getZoom();
+                const scale = Math.max(0.8, Math.min(2.0, 0.06 * z + 0.2));
+                markersCluster.eachLayer(layer => {
+                    if (layer.getLatLng) {
+                        const luogo = layer._luogo;
+                        if (!luogo) return;
+                        layer.setIcon(createDivIcon(luogo.nome, scale));
+                    }
+                });
+            }
+            map.on('zoomend', adjustIconsAndLabels);
+            adjustIconsAndLabels();
+
+            markersCluster.on('clusterclick', function (a) {
+                const childCount = a.layer.getChildCount();
+                if (childCount <= 6) {
+                    a.layer.spiderfy();
+                } else {
+                    map.setView(a.layer.getLatLng(), Math.min(map.getZoom() + 2, 18));
+                }
+            });
+        }
+
+        /* === QUIZ === */
+        let currentQ = 0;
+        let userAnswers = [];
+
+        function initQuiz() {
+            if(!DATABASE.quiz || DATABASE.quiz.length === 0) return;
+            userAnswers = new Array(DATABASE.quiz.length).fill(null);
+            currentQ = 0;
+            const nextBtn = document.getElementById('quizNext');
+            if(nextBtn) {
+                nextBtn.onclick = goNextQuiz;
+            }
+            const prevBtn = document.getElementById('quizPrev');
+            if(prevBtn) {
+                prevBtn.onclick = goPrevQuiz;
+            }
+            const restartBtn = document.getElementById('quizRestart');
+            if(restartBtn) {
+                restartBtn.onclick = resetQuiz;
+            }
+            loadQuiz();
+        }
+
+        function resetQuiz() {
+            if(!DATABASE.quiz || DATABASE.quiz.length === 0) return;
+            userAnswers = new Array(DATABASE.quiz.length).fill(null);
+            currentQ = 0;
+            const summary = document.getElementById('quizSummary');
+            const container = document.getElementById('quizContainer');
+            if(summary) summary.classList.add('hidden');
+            if(container) container.classList.remove('hidden');
+            loadQuiz();
+        }
+
+        function loadQuiz() {
+            if(!DATABASE.quiz || DATABASE.quiz.length === 0) return;
+            const total = DATABASE.quiz.length;
+            const q = DATABASE.quiz[currentQ];
+            document.getElementById('question').innerText = q.q;
+            const optDiv = document.getElementById('options');
+            optDiv.innerHTML = '';
+            q.a.forEach((opt, i) => {
+                const selectedClass = userAnswers[currentQ] === i ? ' option-selected' : '';
+                optDiv.innerHTML += `<button onclick="selectAnswer(${i})" class="text-left${selectedClass}">${escapeHtml(opt)}</button>`;
+            });
+
+            const progress = document.getElementById('quizProgress');
+            if(progress) {
+                progress.innerText = `${currentQ + 1}/${total}`;
+            }
+
+            const selectedLabel = document.getElementById('quizSelected');
+            if(selectedLabel) {
+                const sel = userAnswers[currentQ];
+                if(sel === null || sel === undefined) {
+                    selectedLabel.innerText = 'Seleziona una risposta';
+                } else {
+                    const lettera = String.fromCharCode(65 + sel);
+                    selectedLabel.innerText = `Selezionata: ${lettera}`;
+                }
+            }
+
+            const nextBtn = document.getElementById('quizNext');
+            if(nextBtn) {
+                const isLast = currentQ === total - 1;
+                nextBtn.innerHTML = isLast
+                    ? 'Termina quiz <i class="fas fa-flag-checkered ml-2"></i>'
+                    : 'Avanti <i class="fas fa-arrow-right ml-2"></i>';
+                nextBtn.disabled = userAnswers[currentQ] === null;
+            }
+
+            const prevBtn = document.getElementById('quizPrev');
+            if(prevBtn) {
+                prevBtn.disabled = currentQ === 0;
+            }
+        }
+
+        function selectAnswer(i) {
+            userAnswers[currentQ] = i;
+            const buttons = document.querySelectorAll('#options button');
+            buttons.forEach((btn, idx) => {
+                btn.classList.toggle('option-selected', idx === i);
+            });
+
+            const selectedLabel = document.getElementById('quizSelected');
+            if(selectedLabel) {
+                const lettera = String.fromCharCode(65 + i);
+                selectedLabel.innerText = `Selezionata: ${lettera}`;
+            }
+
+            const nextBtn = document.getElementById('quizNext');
+            if(nextBtn) {
+                nextBtn.disabled = false;
+            }
+        }
+
+        function goNextQuiz() {
+            if(userAnswers[currentQ] === null || userAnswers[currentQ] === undefined) return;
+            if(currentQ < DATABASE.quiz.length - 1) {
+                currentQ += 1;
+                loadQuiz();
+            } else {
+                showQuizSummary();
+            }
+        }
+
+        function goPrevQuiz() {
+            if(currentQ > 0) {
+                currentQ -= 1;
+                loadQuiz();
+            }
+        }
+
+        function showQuizSummary() {
+            const container = document.getElementById('quizContainer');
+            const summary = document.getElementById('quizSummary');
+            const list = document.getElementById('quizSummaryList');
+            const score = document.getElementById('quizScore');
+            if(container) container.classList.add('hidden');
+            if(summary) summary.classList.remove('hidden');
+            if(!list || !score) return;
+
+            let correctCount = 0;
+            list.innerHTML = '';
+            DATABASE.quiz.forEach((q, idx) => {
+                const userIdx = userAnswers[idx];
+                const isCorrect = userIdx === q.correct;
+                if(isCorrect) correctCount += 1;
+                const userText = userIdx === null || userIdx === undefined ? 'Nessuna risposta' : q.a[userIdx];
+                const correctText = q.a[q.correct];
+                const badgeClass = isCorrect ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50';
+                const badgeLabel = isCorrect ? 'Corretta' : 'Errata';
+                list.innerHTML += `
+                <div class="p-4 rounded-2xl border ${badgeClass}">
+                    <p class="font-bold text-slate-800 mb-2">${escapeHtml(q.q)}</p>
+                    <p class="text-sm text-slate-600">La tua risposta: <span class="font-semibold">${escapeHtml(userText)}</span></p>
+                    <p class="text-sm text-slate-600">Risposta corretta: <span class="font-semibold">${escapeHtml(correctText)}</span></p>
+                    <span class="inline-block mt-2 text-xs font-bold uppercase tracking-wider ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${badgeLabel}</span>
+                </div>`;
+            });
+
+            const total = DATABASE.quiz.length;
+            const incorrect = total - correctCount;
+            const percent = Math.round((correctCount / total) * 100);
+            score.innerText = `Risultato: ${correctCount} corrette, ${incorrect} errate su ${total} (${percent}%)`;
+        }
+
+        /* === HELPER FUNZIONI === */
+        const appMarkers = [];
+
+        function openSidePanelByIndex(idx) {
+            const luogo = DATABASE.luoghi[idx];
+            if(!luogo) return;
+            const panel = document.getElementById('sidePanel');
+            const mapWrap = document.getElementById('mapWrap');
+            panel.querySelector('.sp-title').textContent = luogo.nome;
+            panel.querySelector('.sp-desc').textContent = luogo.desc || '';
+            const img = panel.querySelector('.sp-img');
+            if(luogo.foto) { img.src = luogo.foto; img.style.display = ''; } else { img.style.display = 'none'; }
+            panel.classList.add('open');
+            if(mapWrap) {
+                mapWrap.classList.add('panel-open');
+            }
+
+            const m = appMarkers[idx];
+            if(m) {
+                m.openPopup();
+                map.flyTo(m.getLatLng(), 18, { duration: 0.8 });
+            }
+        }
+
+        function closeSidePanel() {
+            const panel = document.getElementById('sidePanel');
+            panel.classList.remove('open');
+            const mapWrap = document.getElementById('mapWrap');
+            if(mapWrap) {
+                mapWrap.classList.remove('panel-open');
+            }
+        }
+
+        // Aggiungi listener quando il DOM è pronto
+        document.addEventListener('DOMContentLoaded', () => {
+            const closeBtn = document.getElementById('sideClose');
+            if(closeBtn) {
+                closeBtn.addEventListener('click', closeSidePanel);
+            }
+            const overlay = document.getElementById('mapOverlay');
+            if(overlay) {
+                overlay.addEventListener('click', closeSidePanel);
+            }
+            const activeSection = document.querySelector('.section.active');
+            if(activeSection) {
+                updateNavActive(activeSection.id);
+            }
+        });
+
+        function gotoPlace(index) {
+            index = Number(index);
+            const m = appMarkers[index];
+            if(m) {
+                map.setView(m.getLatLng(), 18);
+                m.openPopup();
+                openSidePanelByIndex(index);
+            } else {
+                const luogo = DATABASE.luoghi[index];
+                if(luogo && luogo.coord) {
+                    map.setView(luogo.coord, 16);
+                    setTimeout(() => openSidePanelByIndex(index), 500);
+                }
+            }
+        }
+
+        /* === FUNZIONI PRINCIPALI === */
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            document.getElementById('mobileMenu').classList.add('hidden');
+            updateNavActive(id);
+
+            if(id === 'personaggi') {
+                renderPersonaggi("");
+            }
+            if(id === 'luoghi') {
+                setTimeout(() => { initMap(); }, 300);
+                renderLuoghi();
+            }
+
+            window.scrollTo(0,0);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function toggleAccessibility() {
+            document.body.classList.toggle('reading-mode');
+        }
+
+        // Modal
+
+        function openBio(id) {
+            const p = DATABASE.personaggi.find((x) => x.id === id);
+            if (!p) return;
+
+            document.getElementById('modalTitle').innerText = p.nome;
+
+            document.getElementById('modalBody').innerHTML = `
+                <div class="bio-modal-layout">
+                    <div class="bio-text-wrap">
+                        <p id="bioText" class="leading-relaxed text-lg">${p.bio}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modal').classList.add('active');
+        }
+
+
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // === RICERCA (Reinserita qui per non perderla) ===
+        function executeSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            if(!query) return;
+
+            showSection('personaggi');
+            renderPersonaggi(query);
+
+            const container = document.getElementById('listaPersonaggi');
+            // Se non trova nulla, mostra messaggio carino
+            if(container.children.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-20">
+                    <i class="fas fa-search text-6xl text-slate-300 mb-4 block"></i>
+                    <p class="text-xl text-slate-500 font-semibold">Nessun personaggio trovato con "${query}"</p>
+                </div>`;
+            }
+        }
+
+        localStorage.clear();
+
+        // AVVIO INIZIALE
+        window.onload = () => {
+            renderPersonaggi();
+            renderEventi();
+            initQuiz();
+            renderMaterialeDidattico();
+        };
+
+        // Observer per animare la timeline
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.2 });
+
+        // Applica l'observer ogni volta che renderizzi gli eventi
+        function renderEventi() {
+            const container = document.getElementById('listaEventi');
+            container.innerHTML = "";
+            DATABASE.eventi.forEach((e) => {
+                // Rimuovo l'animation-delay inline per lasciare fare all'observer
+                container.innerHTML += `
+                <div class="timeline-item">
+                    <span class="timeline-date">${e.anno}</span>
+                    <div class="timeline-content hover:scale-105 transition-transform duration-300 cursor-default">
+                        <h4 class="font-black text-2xl text-slate-800 mb-2">${e.titolo}</h4>
+                        <p class="text-slate-700 leading-relaxed">${e.desc}</p>
+                    </div>
+                </div>`;
+            });
+            // Attiva l'osservatore sui nuovi elementi
+            document.querySelectorAll('.timeline-item').forEach(el => observer.observe(el));
+        }
+    </script>
+</body>
+</html>
+
